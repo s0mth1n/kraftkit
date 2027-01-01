@@ -71,6 +71,11 @@ func (opts *Inspect) Run(ctx context.Context, args []string) error {
 		return err
 	}
 
+	// The driver returns nothing for a volume which it does not know.
+	if volume == nil {
+		return fmt.Errorf("could not find volume %s", args[0])
+	}
+
 	ret, err := json.Marshal(volume)
 	if err != nil {
 		return err

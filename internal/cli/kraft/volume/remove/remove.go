@@ -80,13 +80,20 @@ func (opts *RemoveOptions) Run(ctx context.Context, args []string) error {
 		return err
 	}
 
+	found := false
 	for _, v := range volumes.Items {
 		if v.Name == args[0] || string(v.UID) == args[0] {
+			found = true
+
 			_, err = controller.Delete(ctx, &v)
 			if err != nil {
 				return err
 			}
 		}
+	}
+
+	if !found {
+		return fmt.Errorf("could not find volume %s", args[0])
 	}
 
 	fmt.Fprintln(iostreams.G(ctx).Out, args[0])
