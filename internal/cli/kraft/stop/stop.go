@@ -13,6 +13,7 @@ import (
 
 	machineapi "kraftkit.sh/api/machine/v1alpha1"
 	"kraftkit.sh/cmdfactory"
+	"kraftkit.sh/internal/cli/kraft/utils"
 	"kraftkit.sh/iostreams"
 	"kraftkit.sh/log"
 	mplatform "kraftkit.sh/machine/platform"
@@ -137,5 +138,9 @@ func (opts *StopOptions) Run(ctx context.Context, args []string) error {
 		}
 	}
 
-	return nil
+	if opts.All {
+		return nil
+	}
+
+	return utils.MissingMachines(machines.Items, args)
 }

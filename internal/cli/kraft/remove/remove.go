@@ -15,6 +15,7 @@ import (
 	networkapi "kraftkit.sh/api/network/v1alpha1"
 	volumeapi "kraftkit.sh/api/volume/v1alpha1"
 	"kraftkit.sh/cmdfactory"
+	"kraftkit.sh/internal/cli/kraft/utils"
 	"kraftkit.sh/iostreams"
 	"kraftkit.sh/log"
 	"kraftkit.sh/machine/network"
@@ -252,5 +253,6 @@ func (opts *RemoveOptions) Run(ctx context.Context, args []string) error {
 		}
 	}
 
-	return nil
+	// With --all there are no arguments, so nothing can be missing.
+	return utils.MissingMachines(machines.Items, args)
 }

@@ -14,6 +14,7 @@ import (
 
 	machineapi "kraftkit.sh/api/machine/v1alpha1"
 	"kraftkit.sh/cmdfactory"
+	"kraftkit.sh/internal/cli/kraft/utils"
 	"kraftkit.sh/iostreams"
 	mplatform "kraftkit.sh/machine/platform"
 )
@@ -137,6 +138,10 @@ func (opts *PauseOptions) Run(ctx context.Context, args []string) error {
 		} else {
 			fmt.Fprintln(iostreams.G(ctx).Out, machine.Name)
 		}
+	}
+
+	if !opts.All {
+		pauseErrs = append(pauseErrs, utils.MissingMachines(machines.Items, args))
 	}
 
 	return errors.Join(pauseErrs...)
