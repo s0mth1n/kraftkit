@@ -6,6 +6,10 @@ package start
 
 import (
 	"testing"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	machineapi "kraftkit.sh/api/machine/v1alpha1"
 )
 
 func TestStartOptionsLogOptions(t *testing.T) {
@@ -32,5 +36,25 @@ func TestStartOptionsLogOptions(t *testing.T) {
 	}
 	if !logOpts.PrefixName {
 		t.Error("logOptions() did not carry PrefixName")
+	}
+}
+
+func TestSelectMachines(t *testing.T) {
+	machines := []machineapi.Machine{
+		{ObjectMeta: metav1.ObjectMeta{Name: "web", UID: "111"}},
+		{ObjectMeta: metav1.ObjectMeta{Name: "database", UID: "222"}},
+	}
+
+	selected, err := selectMachines(machines, []string{"222", "web"})
+	if err != nil {
+		t.Fatalf("selecting machines: %v", err)
+	}
+	if len(selected) != 2 || selected[0].Name != "database" || selected[1].Name != "web" {
+		t.Errorf("selected the wrong machines: %v", selected)
+	}
+
+	_, err = selectMachines(machines, []string{"web", "databse"})
+	if err == nil || err.Error() != "could not find instance databse" {
+		t.Errorf("expected the unknown machine to be named, got: %v", err)
 	}
 }

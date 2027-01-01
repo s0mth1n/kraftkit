@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/MakeNowJust/heredoc"
 	"github.com/spf13/cobra"
@@ -92,7 +93,26 @@ func (opts *StartOptions) Run(ctx context.Context, args []string) error {
 	return Start(ctx, opts, args...)
 }
 
-// Start a set of machines by name.
+// selectMachines returns the machines which are referred to by name or ID, in
+// the order of the arguments.
+func selectMachines(machines []machineapi.Machine, args []string) ([]machineapi.Machine, error) {
+	var selected []machineapi.Machine
+
+	for _, arg := range args {
+		i := slices.IndexFunc(machines, func(machine machineapi.Machine) bool {
+			return arg == machine.Name || arg == string(machine.UID)
+		})
+		if i < 0 {
+			return nil, fmt.Errorf("could not find instance %s", arg)
+		}
+
+		selected = append(selected, machines[i])
+	}
+
+	return selected, nil
+}
+
+// Start a set of machines by name or ID.
 func Start(ctx context.Context, opts *StartOptions, machineNames ...string) error {
 	var err error
 
@@ -119,27 +139,17 @@ func Start(ctx context.Context, opts *StartOptions, machineNames ...string) erro
 		return err
 	}
 
-	var machines []machineapi.Machine
+	knownMachines, err := machineController.List(ctx, &machineapi.MachineList{})
+	if err != nil {
+		return err
+	}
 
-	if opts.All {
-		knownMachines, err := machineController.List(ctx, &machineapi.MachineList{})
+	machines := knownMachines.Items
+
+	if !opts.All {
+		machines, err = selectMachines(knownMachines.Items, machineNames)
 		if err != nil {
 			return err
-		}
-
-		machines = knownMachines.Items
-	} else {
-		for _, name := range machineNames {
-			machine, err := machineController.Get(ctx, &machineapi.Machine{
-				ObjectMeta: metav1.ObjectMeta{
-					Name: name,
-				},
-			})
-			if err != nil {
-				return err
-			}
-
-			machines = append(machines, *machine)
 		}
 	}
 
