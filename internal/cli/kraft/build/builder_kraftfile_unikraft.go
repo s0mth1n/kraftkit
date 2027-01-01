@@ -497,6 +497,14 @@ func (build *builderKraftfileUnikraft) Build(ctx context.Context, opts *BuildOpt
 		counter++
 	}
 
+	// Without a .config file Unikraft's build opens the configuration editor,
+	// which waits for input behind the progress output.
+	if opts.NoConfigure && !opts.Project.IsConfigured(*opts.Target) {
+		return fmt.Errorf("cannot use --no-configure: %s does not exist, build without the flag first",
+			filepath.Join(opts.Project.WorkingDir(), (*opts.Target).ConfigFilename()),
+		)
+	}
+
 	if !opts.NoConfigure {
 		var err error
 		configure := true
