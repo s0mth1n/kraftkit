@@ -6,8 +6,10 @@ package qemu
 
 import (
 	"context"
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -64,6 +66,67 @@ func TestLogsKeepsOutputOnPreambleLine(t *testing.T) {
 				if got[i] != want {
 					t.Errorf("line %d: got %q, want %q", i, got[i], want)
 				}
+			}
+		})
+	}
+}
+
+func TestTrimLogPreamble(t *testing.T) {
+	const preamble = "\x1bcSeaBIOS\r\n\nBooting from ROM.."
+
+	for name, tc := range map[string]struct {
+		arch string
+		show bool
+		log  string
+		want string
+	}{
+		"kernel writes on the firmware's line": {
+			arch: "x86_64",
+			log:  preamble + "Powered by\r\nHello world!\r\n",
+			want: "Powered by\r\nHello world!\r\n",
+		},
+		"firmware ends its line first": {
+			arch: "x86_64",
+			log:  preamble + ".\r\nHello world!\r\n",
+			want: "Hello world!\r\n",
+		},
+		"nothing printed after the preamble": {
+			arch: "x86_64",
+			log:  preamble,
+			want: "",
+		},
+		"no preamble": {
+			arch: "x86_64",
+			log:  "Hello world!\r\n",
+			want: "Hello world!\r\n",
+		},
+		"preamble asked for": {
+			arch: "x86_64",
+			show: true,
+			log:  preamble + "\r\n",
+			want: preamble + "\r\n",
+		},
+		"other architecture": {
+			arch: "arm64",
+			log:  "Booting from ROM..kept\r\n",
+			want: "Booting from ROM..kept\r\n",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			machine := &machinev1alpha1.Machine{
+				Spec: machinev1alpha1.MachineSpec{Architecture: tc.arch},
+				Status: machinev1alpha1.MachineStatus{
+					PlatformConfig: QemuConfig{ShowSGABiosPreamble: tc.show},
+				},
+			}
+
+			got, err := io.ReadAll(TrimLogPreamble(machine, strings.NewReader(tc.log)))
+			if err != nil {
+				t.Fatalf("reading log: %v", err)
+			}
+
+			if string(got) != tc.want {
+				t.Errorf("got %q, want %q", got, tc.want)
 			}
 		})
 	}

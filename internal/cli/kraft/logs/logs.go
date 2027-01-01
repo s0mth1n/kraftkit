@@ -23,6 +23,7 @@ import (
 	"kraftkit.sh/iostreams"
 	"kraftkit.sh/log"
 	mplatform "kraftkit.sh/machine/platform"
+	"kraftkit.sh/machine/qemu"
 )
 
 type LogOptions struct {
@@ -195,12 +196,15 @@ func (opts *LogOptions) Run(ctx context.Context, args []string) error {
 			}
 			defer fd.Close()
 
+			// Hide the firmware preamble, as is done when following the logs.
+			output := qemu.TrimLogPreamble(machine, fd)
+
 			if prefix == "" {
-				if _, err := io.Copy(iostreams.G(ctx).Out, fd); err != nil {
+				if _, err := io.Copy(iostreams.G(ctx).Out, output); err != nil {
 					errGroup = append(errGroup, err)
 				}
 			} else {
-				scanner := bufio.NewScanner(fd)
+				scanner := bufio.NewScanner(output)
 				for scanner.Scan() {
 					consumer.Consume(scanner.Text())
 				}
