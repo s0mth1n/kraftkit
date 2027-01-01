@@ -822,9 +822,12 @@ func (service *machineV1alpha1Service) Logs(ctx context.Context, machine *machin
 		select {
 		case line := <-out:
 			if !qcfg.ShowSGABiosPreamble && machine.Spec.Architecture == "x86_64" {
-				if strings.Contains(line, "Booting from ") {
+				if rest, found := trimPreambleLine(line); found {
 					qcfg.ShowSGABiosPreamble = true
 					machine.Status.PlatformConfig = qcfg
+					if rest != "" {
+						out = prependLine(ctx, rest, out)
+					}
 					return out, errOut, nil
 				}
 				continue
